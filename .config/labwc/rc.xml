@@ -46,7 +46,13 @@
             <command>sh -c 'grim -g "$(slurp)" - | swappy -f -'</command>
         </action>
     </keybind>
-    
+
+    <keybind key="W-d">
+        <action name="Execute">
+            <command>rofi -show combi</command>
+        </action>
+    </keybind>
+
   </keyboard>
 
   <mouse>
