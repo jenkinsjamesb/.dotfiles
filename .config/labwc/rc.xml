@@ -18,15 +18,11 @@
 
     <!-- Use a different terminal emulator -->
     <keybind key="W-Return">
-      <action name="Execute" command="kitty" />
+      <action name="Execute" command="foot" />
     </keybind>
 
     <keybind key="W-l">
       <action name="Execute" command="swaylock" />
-    </keybind>
-
-    <keybind key="W-Space">
-      <action name="ShowMenu" menu="root-menu" />
     </keybind>
 
     <keybind key="W-S-d">
@@ -47,9 +43,9 @@
         </action>
     </keybind>
 
-    <keybind key="W-d">
+    <keybind key="W-Space">
         <action name="Execute">
-            <command>rofi -show combi</command>
+            <command>~/.config/fuzzel/fuzzel.sh</command>
         </action>
     </keybind>
 
