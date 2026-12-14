@@ -1,33 +1,50 @@
-#!/usr/bin/env bash
+#!/bin/sh
 
-# Function to stream all sources together asynchronously
-generate_list() {
-    grep -h "^Name=" /usr/share/applications/*.desktop ~/.local/share/applications/*.desktop 2>/dev/null |
-        cut -d= -f2- | sort -u | sed 's/^/[App] /'
+build_list() {
+    wlrctl toplevel list | sed 's/^/🪟 /'
 
-    plocate -i "$HOME" | sed 's/^/[File] /'
+    grep -sh "^Name=" \
+        /usr/share/applications/*.desktop \
+        ~/.local/share/applications/*.desktop \
+        /var/lib/flatpak/exports/share/applications/*.desktop \
+        ~/.local/share/flatpak/exports/share/applications/*.desktop \
+        2>/dev/null | cut -d= -f2- | sort -u | sed 's/^/🚀 /'
+
+    plocate "$HOME" | sed 's/^/📁 /'
 }
 
-# Pipe everything asynchronously into fuzzel --dmenu
-SELECTION=$(generate_list | fuzzel --dmenu -p "Search: ")
+selected=$(build_list | fuzzel --dmenu --prompt "Search: ")
 
-# Exit if cancelled
-[ -z "$SELECTION" ] && exit 0
+# Exit if nothing was selected
+[ -z "$selected" ] && exit 0
 
-# Route the selection based on its prefix
-case "$SELECTION" in
-"[Window] "*)
-    ADDR=$(echo "$SELECTION" | awk -F'\t' '{print $2}')
-    hyprctl dispatch focuswindow "address:$ADDR"
+case "$selected" in
+"🪟 "*)
+    selected=$(printf %s "$selected" | sed 's/^. //')
+    printf "Switching to window: %s\n" "$selected"
+
+    app_id="${selected%%: *}"
+    title="${selected#*: }"
+    wlrctl toplevel focus app_id:"$app_id" title:"$title"
     ;;
-"[App] "*)
-    APP_NAME="${SELECTION#\[App\] }"
-    # Find matching .desktop file and launch via gtk-launch
-    DESKTOP_FILE=$(grep -rl "^Name=$APP_NAME$" /usr/share/applications ~/.local/share/applications 2>/dev/null | head -n 1)
-    [ -n "$DESKTOP_FILE" ] && gtk-launch "$(basename "$DESKTOP_FILE")"
+"🚀 "*)
+    selected=$(printf %s "$selected" | sed 's/^. //')
+    printf "Launching: %s\n" "$selected"
+
+    file=$(
+        grep -srl "^Name=$selected$" \
+            /usr/share/applications/* \
+            ~/.local/share/applications/* \
+            /var/lib/flatpak/exports/share/applications/* \
+            ~/.local/share/flatpak/exports/share/applications/* \
+            2>/dev/null | head -n 1
+    )
+    [ -n "$file" ] && gtk-launch "$(basename "$file")"
     ;;
-"[File] "*)
-    FILE_PATH="${SELECTION#\[File\] }"
-    xdg-open "$FILE_PATH" >/dev/null 2>&1 &
+"📁 "*)
+    printf "Opening: %s\n" "$selected"
+
+    selected=$(printf %s "$selected" | sed 's/^. //')
+    xdg-open "$selected"
     ;;
 esac
